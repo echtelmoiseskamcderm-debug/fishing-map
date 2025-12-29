@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>寻鱼·中国 - 数据探索</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="js/data.js"></script> 
+    
+    <style>
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b0f2a; font-family: "Microsoft YaHei"; }
+        
+        /* 地图容器 */
+        #main-map { width: 100%; height: 100%; }
+
+        /* 返回按钮 */
+        .back-btn {
+            position: absolute; top: 20px; left: 20px; z-index: 100;
+            color: #00d0ff; border: 1px solid #00d0ff; padding: 10px 20px;
+            text-decoration: none; border-radius: 5px; background: rgba(0,0,0,0.5);
+            transition: 0.3s;
+        }
+        .back-btn:hover { background: #00d0ff; color: #fff; }
+
+        /* 弹窗遮罩 */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); z-index: 999; justify-content: center; align-items: center;
+        }
+
+        /* 列表弹窗 (左侧) */
+        .list-panel {
+            background: #151a3c; width: 350px; height: 70%; overflow-y: auto;
+            border: 1px solid #00a8ff; border-radius: 10px; padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 168, 255, 0.3); color: white;
+            position: relative; margin-right: 20px; /* 和详情页拉开点距离 */
+        }
+        
+        /* 详情弹窗 (右侧 - 升级版) */
+        .detail-panel {
+            background: #1e264f; width: 550px; padding: 30px;
+            border-left: 6px solid #ffcc00; color: white; border-radius: 8px;
+            position: relative; max-height: 80%; overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        /* 关闭按钮 */
+        .close-btn {
+            position: absolute; top: 10px; right: 15px; cursor: pointer;
+            font-size: 24px; color: #aaa; transition: 0.2s;
+        }
+        .close-btn:hover { color: #fff; transform: rotate(90deg); }
+
+        /* 列表项样式 */
+        .fish-item {
+            padding: 12px; border-bottom: 1px solid #333; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+            transition: background 0.2s;
+        }
+        .fish-item:hover { background: rgba(0, 168, 255, 0.2); padding-left: 15px; }
+        .fish-tag { background: #00a8ff; color: white; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+
+        /* 详情页排版 */
+        h2 { margin-top: 0; color: #ffcc00; font-size: 28px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 10px; }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* 两列布局 */
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .detail-row { line-height: 1.6; font-size: 14px; }
+        .detail-label { color: #00d0ff; font-weight: bold; margin-right: 8px; }
+        .detail-text { color: #ddd; }
+        
+        /* 长文本单独一行 */
+        .full-width { grid-column: span 2; border-top: 1px dashed #444; padding-top: 10px; margin-top: 5px;}
+        .note-text { color: #aaa; font-style: italic; font-size: 13px; }
+
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn">⬅ 返回首页</a>
+
+    <div id="main-map"></div>
+
+    <div id="provinceModal" class="modal-overlay">
+        <div class="list-panel">
+            <span class="close-btn" onclick="closeModal('provinceModal')">×</span>
+            <h3 id="provinceTitle" style="color: #00d0ff; margin-top:0;">省份名称</h3>
+            <p style="color:#666; font-size:12px; margin-bottom:15px;">点击列表查看百科详情 ▼</p>
+            <div id="fishListContainer">
+                </div>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal-overlay" style="z-index: 1000;">
+        <div class="detail-panel">
+            <span class="close-btn" onclick="closeModal('detailModal')">×</span>
+            <h2 id="detailName">鱼名</h2>
+            
+            <div class="detail-grid">
+                <div class="detail-row"><span class="detail-label">俗名:</span><span id="detailAlias" class="detail-text"></span></div>
+                <div class="detail-row"><span class="detail-label">难度:</span><span id="detailDiff" class="detail-text"></span></div>
+                <div class="detail-row"><span class="detail-label">习性:</span><span id="detailHabit" class="detail-text"></span></div>
+                <div class="detail-row"><span class="detail-label">体型:</span><span id="detailSize" class="detail-text"></span></div>
+                <div class="detail-row"><span class="detail-label">钓法:</span><span id="detailMethod" class="detail-text"></span></div>
+                <div class="detail-row"><span class="detail-label">饵料:</span><span id="detailBait" class="detail-text"></span></div>
+                
+                <div class="detail-row full-width">
+                    <span class="detail-label">分布范围:</span><br>
+                    <span id="detailProvinces" class="detail-text" style="font-size: 12px; display:block; margin-top:5px;"></span>
+                </div>
+
+                <div class="detail-row full-width">
+                    <span class="detail-label">形态特征:</span><br>
+                    <span id="detailFeature" class="detail-text" style="display:block; margin-top:5px;"></span>
+                </div>
+
+                <div class="detail-row full-width">
+                    <span class="detail-label">备注:</span><br>
+                    <span id="detailNote" class="detail-text note-text" style="display:block; margin-top:5px;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 0. 安全检查 =================
+        window.onload = function() {
+            if (typeof fishData === 'undefined') {
+                alert("🔴 严重错误：找不到 data.js！\n请检查文件是否在 js 文件夹内。");
+            }
+        };
+
+        // ================= 1. 地图逻辑 =================
+        var myChart = echarts.init(document.getElementById('main-map'));
+        myChart.showLoading();
+
+        fetch('https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json')
+            .then(response => response.json())
+            .then(geoJson => {
+                myChart.hideLoading();
+                echarts.registerMap('china', geoJson);
+
+                var option = {
+                    backgroundColor: '#0b0f2a',
+                    title: {
+                        text: '中国垂钓资源分布',
+                        subtext: '点击省份查看详情',
+                        left: 'center', top: 20,
+                        textStyle: { color: '#fff', fontSize: 24 }
+                    },
+                    tooltip: { trigger: 'item' },
+                    geo: {
+                        map: 'china',
+                        roam: true,
+                        zoom: 1.2,
+                        label: { show: true, color: '#ccc', fontSize: 10 },
+                        itemStyle: {
+                            areaColor: '#1e264f', borderColor: '#00d0ff', borderWidth: 1,
+                            shadowColor: 'rgba(0, 208, 255, 0.5)', shadowBlur: 20
+                        },
+                        emphasis: {
+                            label: { color: '#fff' },
+                            itemStyle: { areaColor: '#334b9d' }
+                        }
+                    }
+                };
+                myChart.setOption(option);
+
+                myChart.on('click', function (params) {
+                    if (params.componentType === 'geo') {
+                        showProvinceFish(params.name);
+                    }
+                });
+            })
+            .catch(error => { alert("地图数据加载失败，请检查网络。"); });
+
+        // ================= 2. 交互逻辑 (已更新全字段) =================
+
+        function showProvinceFish(mapProvinceName) {
+            // 匹配逻辑：全称 & 简称
+            const fullKeyword = mapProvinceName; 
+            const shortKeyword = mapProvinceName.replace(/(省|市|自治区|维吾尔|回族|壮族|特别行政区)/g, "");
+
+            const localFish = fishData.filter(fish => {
+                if(!fish.provinces) return false;
+                const dataStr = String(fish.provinces);
+                return dataStr.includes("全国") || 
+                       dataStr.includes("全流域") || 
+                       dataStr.includes(fullKeyword) || 
+                       dataStr.includes(shortKeyword);
+            });
+
+            // 渲染列表
+            const container = document.getElementById('fishListContainer');
+            document.getElementById('provinceTitle').innerText = mapProvinceName + " (" + localFish.length + "种)";
+            
+            if (localFish.length === 0) {
+                container.innerHTML = `<div style='text-align:center;color:#666;margin-top:20px;'>该地区暂无数据记录</div>`;
+            } else {
+                let html = "";
+                localFish.forEach(fish => {
+                    // 转义双引号，防止HTML崩坏
+                    const safeFishStr = JSON.stringify(fish).replace(/"/g, '&quot;');
+                    html += `
+                        <div class="fish-item" onclick="showFishDetail(${safeFishStr})">
+                            <span style="font-size:16px; font-weight:bold;">${fish.name}</span>
+                            <span class="fish-tag">${fish.difficulty || '一般'}</span>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+            document.getElementById('provinceModal').style.display = 'flex';
+        }
+
+        // 显示详情 - 核心修改部分
+        function showFishDetail(fish) {
+            // 填充所有字段，没有的显示 "-"
+            document.getElementById('detailName').innerText = fish.name || '未知鱼种';
+            
+            document.getElementById('detailAlias').innerText = fish.alias || '-';
+            document.getElementById('detailDiff').innerText = fish.difficulty || '-';
+            document.getElementById('detailHabit').innerText = fish.habit || '-';
+            document.getElementById('detailMethod').innerText = fish.method || '-';
+            document.getElementById('detailBait').innerText = fish.bait || '-';
+            
+            // 新增字段
+            document.getElementById('detailSize').innerText = fish.size || '暂无数据';
+            document.getElementById('detailProvinces').innerText = fish.provinces || '全国';
+            document.getElementById('detailFeature').innerText = fish.feature || '暂无描述';
+            document.getElementById('detailNote').innerText = fish.note || '暂无备注';
+
+            // 显示弹窗
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        
+        window.addEventListener('resize', function() { myChart.resize(); });
+    </script>
+</body>
+</html>

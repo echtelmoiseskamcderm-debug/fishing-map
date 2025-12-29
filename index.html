@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>寻鱼·中国 - 全国垂钓地图</title>
+    <style>
+        /* 1. 全局样式 */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden; /* 禁止页面出现滚动条 */
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        /* 2. 背景海报设置 */
+        .bg-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            /* 请确保 images 文件夹里有一张 bg.png，如果没有，页面背景会是黑色的 */
+            background: url('images/bg.png') no-repeat center center/cover;
+            filter: brightness(0.7); 
+            z-index: -1;
+        }
+
+        /* 3. 中间核心区域 */
+        .main-content {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+        }
+
+        .title {
+            font-size: 6rem;
+            font-weight: bold;
+            letter-spacing: 10px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(0, 200, 255, 0.8);
+            animation: breathe 3s infinite ease-in-out;
+        }
+
+        .explore-btn {
+            padding: 15px 50px;
+            font-size: 1.5rem;
+            color: white;
+            background: linear-gradient(45deg, #007bff, #00c6ff);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            text-decoration: none;
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.4);
+            transition: transform 0.3s;
+        }
+
+        .explore-btn:hover {
+            transform: scale(1.1);
+            background: linear-gradient(45deg, #0056b3, #0088ff);
+        }
+
+        /* 4. 底部滚动图片栏样式 - 修改版 */
+        .footer-scroll {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 160px; /* 高度增加，适应大图 */
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            border-top: 1px solid rgba(255,255,255,0.2); /* 加个顶部分割线 */
+        }
+
+        .scroll-track {
+            display: flex;
+            /* 动画持续时间改为 60s (更慢) */
+            animation: scroll 60s linear infinite; 
+        }
+
+        .fish-card {
+            /* 卡片宽度加大，容纳矩形图片 */
+            width: 200px; 
+            height: 140px;
+            margin: 0 15px; /* 间距稍微拉大 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #ccc;
+            flex-shrink: 0; /* 防止图片被挤压 */
+        }
+
+        .fish-card img {
+            /* 图片尺寸放大，改为矩形 */
+            width: 160px;
+            height: 100px;
+            border-radius: 10px; /* 10px 圆角，比圆形更适合展示鱼 */
+            object-fit: cover; /* 保持比例填满，不拉伸变形 */
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5); /* 加点阴影更有质感 */
+            transition: transform 0.3s;
+        }
+        
+        /* 鼠标悬停在鱼图片上时，稍微放大一点点 */
+        .fish-card img:hover {
+            transform: scale(1.1);
+            border-color: #00c6ff;
+        }
+
+        .fish-card span {
+            margin-top: 10px;
+            font-size: 1rem; /* 字体也稍微改大 */
+            font-weight: bold;
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 1; text-shadow: 0 0 20px rgba(0, 200, 255, 0.8); }
+            50% { opacity: 0.8; text-shadow: 0 0 10px rgba(0, 200, 255, 0.2); }
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            /* 计算逻辑：
+               单个卡片占用宽度 = 200px (width) + 30px (左右margin 15*2) = 230px
+               总共 14 种鱼
+               我们需要向左移动 14 * 230px 的距离
+            */
+            100% { transform: translateX(calc(-230px * 14)); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-container"></div>
+
+    <div class="main-content">
+        <div class="title">寻鱼·中国</div>
+        <p style="font-size: 1.2rem; margin-bottom: 40px; color: #ddd;">全国垂钓资源可视化大数据平台</p>
+        <a href="map.html" class="explore-btn">开启探索 ➔</a>
+    </div>
+
+    <div class="footer-scroll">
+        <div class="scroll-track">
+            </div>
+    </div>
+
+    <script>
+        // 修改：后缀名全部改为 .png
+        const fishList = [
+            { name: "鲫鱼", img: "jiyu.png" }, { name: "鲤鱼", img: "liyu.png" },
+            { name: "罗非鱼", img: "luofei.png" }, { name: "青鱼", img: "qingyu.png" },
+            { name: "草鱼", img: "caoyu.png" }, { name: "鲟鱼", img: "xunyu.png" },
+            { name: "翘嘴", img: "qiaozui.png" }, { name: "鳜鱼", img: "guiyu.png" },
+            { name: "黑鱼", img: "heiyu.png" }, { name: "鲈鱼", img: "luyu.png" },
+            { name: "黑鲷", img: "heidiao.png" }, { name: "石斑", img: "shiban.png" },
+            { name: "黄鱼", img: "huangyu.png" }, { name: "鲅鱼", img: "bayu.png" }
+        ];
+
+        const track = document.querySelector('.scroll-track');
+
+        function createFishCards() {
+            // 生成两遍，实现无缝连接
+            const fullList = [...fishList, ...fishList]; 
+            
+            fullList.forEach(fish => {
+                const div = document.createElement('div');
+                div.className = 'fish-card';
+                // 增加了 onerror 处理：如果找不到 png 图片，会显示一个灰色的方块，方便你排查
+                div.innerHTML = `
+                    <img src="images/${fish.img}" alt="${fish.name}" onerror="this.onerror=null;this.src='https://via.placeholder.com/160x100?text=No+Img';">
+                    <span>${fish.name}</span>
+                `;
+                track.appendChild(div);
+            });
+        }
+
+        createFishCards();
+    </script>
+</body>
+</html>
